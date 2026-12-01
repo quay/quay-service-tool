@@ -4,7 +4,7 @@ version = "0.0.1"
 requires-python = "==3.12.*"
 dependencies = [
     "boto3>=1.35,<2",
-    "quay @ git+https://github.com/quay/quay.git@ec71cf7b26d8e62b0a334388f514061a149bce49",
+    "quay @ git+https://github.com/quay/quay.git@a565e747db569d8ac4fcf3ca7241915f4966156d",
     "python-keycloak>=4.0.0",
     "prometheus-flask-exporter==0.23.1",
     "psycopg2-binary>=2.9.10",
