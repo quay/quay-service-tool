@@ -15,6 +15,7 @@ overrides:
   decode-uri-component: ">=0.5.0"
   open: ">=11.0.0"
   websocket-driver: ">=0.8.0"
+  minimatch: ">=11.0.7"
 
 allowBuilds:
   core-js: true
