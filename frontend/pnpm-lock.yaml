@@ -2738,8 +2738,8 @@ packages:
   caniuse-api@3.0.0:
     resolution: {integrity: sha512-bsTwuIg/BZZK/vreVTYYbSWoe2F+71P7K5QGEX+pT250DZbfU1MQ5prOKpPR+LL6uWKK3KMwMCAS74QB3Um1uw==}
 
-  caniuse-lite@1.0.30001829:
-    resolution: {integrity: sha512-FeVvlaVr3r+cdHIYXyZhtVkqroSYjYaoNxItxQNjusurUE+IqODawDsbzk02HJgi2RdKiaGGFm+EKbXku+yITg==}
+  caniuse-lite@1.0.30001830:
+    resolution: {integrity: sha512-0TFl6VuW52V0JxUPXnqjNNxZ9I8bAH9to34KYZZBUWe/5yD+YBWda/mBXxlwnLLHm5LSoGyyo2KeuNheSJXywA==}
 
   capture-exit@2.0.0:
     resolution: {integrity: sha512-PiT/hQmTonHhl/HFGN+Lx3JJUznrVYJ3+AQsnthneZbvW7x+f08Tk7yLJTLEOUvBTbduLeeBkxEaYXUOUrRq6g==}
@@ -3873,8 +3873,8 @@ packages:
     resolution: {integrity: sha512-b6suED+5/3rTpUBdG1gupIl8MPFCAMA0QXwmljLhvCUKcUvdE4gWky9zpuGCcXHOsz4J9wPGNWq6OKpmIzz3hQ==}
     hasBin: true
 
-  flatted@3.5.1:
-    resolution: {integrity: sha512-qzp88St5qssOkS6hnWEvsFqE6SGoQtamMc6ghNo2s2idGn3rvHl/mdmLKQr5egZeVcqHfVCXtPoY+DP0flzPTg==}
+  flatted@3.6.1:
+    resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
 
   flush-write-stream@1.1.1:
     resolution: {integrity: sha512-3Z4XhFZ3992uIq0XOqb9AreonueSYphE6oYbpt5+3u06JWklbsPkNv3ZKkP9Bz/r+1MWCaMoSQ28P85+1Yc77w==}
@@ -6875,8 +6875,8 @@ packages:
     resolution: {integrity: sha512-pN/yOAvcC+5rQ5nERGuwrjLlYvLTbCibnZ1I7B1LaiAz9BRBlE9GMgE/eqV30P7aJQUf7Ddimy/RsbYO/GrVGg==}
     engines: {node: '>= 10.13.0'}
 
-  schema-utils@4.8.5:
-    resolution: {integrity: sha512-K1RRP7aTUAY2lGXNzPwjMK6AMMzbETdpF3pTPMEnH/RrpmPx6K1X47/gSebrV+1I9pRcgpwZwqpYBlyZAsliiw==}
+  schema-utils@4.8.6:
+    resolution: {integrity: sha512-p1AakpIb7UaoNejuUDx3I4Szh1rRrTurfbHpdyeUvOLWeZ+2D93xepCWWb1bhA9l/Ca0msnHIxtRAVXknESeHA==}
     engines: {node: '>= 10.13.0'}
     hasBin: true
     peerDependencies:
@@ -7350,8 +7350,8 @@ packages:
     resolution: {integrity: sha512-4WK/bYZmj8xLr+HUCODHGF1ZFzsYffasLUgEiMBY4fgtltdO6B4WJtlSbPaDTLpYTcGVwM2qLnFTICEcNxs3kA==}
     engines: {node: '>=6'}
 
-  tapable@2.3.4:
-    resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
+  tapable@2.3.5:
+    resolution: {integrity: sha512-d3v8XoKcB6f2Ez2phHYI8ywkzkSoApnmrgnEkd9JWSZAaWpUI9xWYJFpe1Qorw+iUCnPGAXSZzCQXxmsMib8IA==}
     engines: {node: '>=6'}
 
   tar@8.1.2:
@@ -9891,7 +9891,7 @@ snapshots:
       html-entities: 2.6.0
       loader-utils: 2.0.4
       react-refresh: 0.11.0
-      schema-utils: 4.8.5(webpack@5.113.0)
+      schema-utils: 4.8.6(webpack@5.113.0)
       source-map: 0.7.6
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
     optionalDependencies:
@@ -11720,7 +11720,7 @@ snapshots:
   autoprefixer@9.8.8:
     dependencies:
       browserslist: 4.29.6
-      caniuse-lite: 1.0.30001829
+      caniuse-lite: 1.0.30001830
       normalize-range: 0.1.2
       num2fraction: 1.3.0
       picocolors: 0.2.1
@@ -12054,7 +12054,7 @@ snapshots:
   browserslist@4.29.6:
     dependencies:
       baseline-browser-mapping: 2.11.42
-      caniuse-lite: 1.0.30001829
+      caniuse-lite: 1.0.30001830
       electron-to-chromium: 1.5.501
       node-releases: 2.0.67
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
@@ -12203,11 +12203,11 @@ snapshots:
   caniuse-api@3.0.0:
     dependencies:
       browserslist: 4.29.6
-      caniuse-lite: 1.0.30001829
+      caniuse-lite: 1.0.30001830
       lodash.memoize: 4.1.2
       lodash.uniq: 4.5.0
 
-  caniuse-lite@1.0.30001829: {}
+  caniuse-lite@1.0.30001830: {}
 
   capture-exit@2.0.0:
     dependencies:
@@ -13065,7 +13065,7 @@ snapshots:
   enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.12
-      tapable: 2.3.4
+      tapable: 2.3.5
 
   enquirer@2.4.1:
     dependencies:
@@ -13752,13 +13752,13 @@ snapshots:
 
   flat-cache@3.2.0:
     dependencies:
-      flatted: 3.5.1
+      flatted: 3.6.1
       keyv: 4.5.4
       rimraf: 3.0.2
 
   flat@5.0.2: {}
 
-  flatted@3.5.1: {}
+  flatted@3.6.1: {}
 
   flush-write-stream@1.1.1:
     dependencies:
@@ -14309,7 +14309,7 @@ snapshots:
       html-minifier-terser: 6.1.0
       lodash: 4.18.1
       pretty-error: 4.0.0
-      tapable: 2.3.4
+      tapable: 2.3.5
     optionalDependencies:
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
 
@@ -15626,8 +15626,8 @@ snapshots:
 
   mini-css-extract-plugin@2.10.2(webpack@5.113.0):
     dependencies:
-      schema-utils: 4.8.5(webpack@5.113.0)
-      tapable: 2.3.4
+      schema-utils: 4.8.6(webpack@5.113.0)
+      tapable: 2.3.5
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
 
   minimalistic-assert@1.0.1: {}
@@ -15648,7 +15648,7 @@ snapshots:
   minimizer-webpack-plugin@5.14.1(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack@5.113.0):
     dependencies:
       jest-worker: 27.5.1
-      schema-utils: 4.8.5(webpack@5.113.0)
+      schema-utils: 4.8.6(webpack@5.113.0)
       terser: 5.51.4
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
     optionalDependencies:
@@ -17308,7 +17308,7 @@ snapshots:
       ajv: 6.15.0
       ajv-keywords: 3.5.2(ajv@6.15.0)
 
-  schema-utils@4.8.5(webpack@5.113.0):
+  schema-utils@4.8.6(webpack@5.113.0):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
@@ -17896,7 +17896,7 @@ snapshots:
 
   tapable@1.1.3: {}
 
-  tapable@2.3.4: {}
+  tapable@2.3.5: {}
 
   tar@8.1.2: {}
 
@@ -17959,7 +17959,7 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
-      schema-utils: 4.8.5(webpack@5.113.0)
+      schema-utils: 4.8.6(webpack@5.113.0)
       terser: 5.51.4
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
     optionalDependencies:
@@ -18573,7 +18573,7 @@ snapshots:
       mime-types: 3.0.2
       on-finished: 2.4.2
       range-parser: 1.3.0
-      schema-utils: 4.8.5(webpack@5.113.0)
+      schema-utils: 4.8.6(webpack@5.113.0)
     optionalDependencies:
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
 
@@ -18600,7 +18600,7 @@ snapshots:
       launch-editor: 2.14.2
       open: 11.0.4
       p-retry: 6.2.1
-      schema-utils: 4.8.5(webpack@5.113.0)
+      schema-utils: 4.8.6(webpack@5.113.0)
       selfsigned: 5.5.0
       serve-index: 1.9.2(supports-color@8.1.1)
       sockjs: 0.3.24
@@ -18701,8 +18701,8 @@ snapshots:
       graceful-fs: 4.2.12
       mime-db: 1.54.0
       minimizer-webpack-plugin: 5.14.1(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack@5.113.0)
-      schema-utils: 4.8.5(webpack@5.113.0)
-      tapable: 2.3.4
+      schema-utils: 4.8.6(webpack@5.113.0)
+      tapable: 2.3.5
       watchpack: 2.6.4
       webpack-sources: 3.7.1
     optionalDependencies:
