@@ -149,8 +149,8 @@ importers:
         specifier: 6.0.1
         version: 6.0.1(webpack@5.113.0)
       prettier:
-        specifier: 3.10.1
-        version: 3.10.1
+        specifier: 3.10.2
+        version: 3.10.2
       prop-types:
         specifier: 15.8.1
         version: 15.8.1
@@ -6262,8 +6262,8 @@ packages:
     engines: {node: '>=10.13.0'}
     hasBin: true
 
-  prettier@3.10.1:
-    resolution: {integrity: sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==}
+  prettier@3.10.2:
+    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -16515,7 +16515,7 @@ snapshots:
 
   prettier@2.3.0: {}
 
-  prettier@3.10.1: {}
+  prettier@3.10.2: {}
 
   pretty-error@2.1.2:
     dependencies:
