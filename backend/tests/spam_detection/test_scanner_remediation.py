@@ -37,7 +37,8 @@ def _create_quay_db(uri):
             name TEXT NOT NULL,
             visibility_id INTEGER NOT NULL,
             description TEXT,
-            state INTEGER NOT NULL
+            state INTEGER NOT NULL,
+            kind_id INTEGER NOT NULL DEFAULT 1
         );
         CREATE TABLE "tag" (
             id INTEGER PRIMARY KEY,
@@ -104,6 +105,40 @@ def test_preview_scans_public_repositories_by_default(tmp_path, spam_config, qua
     assert all(match["hard_filter_results"]["repository_empty"]["matched"] for match in result["matches"])
     spam_match = next(match for match in result["matches"] if match["repository_name"] == "spam")
     assert spam_match["description"] == "casino bonus jackpot https://spam.example"
+
+
+def test_application_repositories_are_excluded_from_scan(tmp_path, spam_config, quay_test_db_uri):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    _execute(
+        quay_db_uri,
+        """
+        INSERT INTO repository
+            (id, namespace_user_id, name, visibility_id, description, state, kind_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """,
+        (5, 1, "app-spam", 1, "casino bonus jackpot https://spam.example", 0, 2),
+    )
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+
+    preview = scanner.preview(config, limit=10)
+    preview_repositories = {
+        f"{match['namespace_name']}/{match['repository_name']}" for match in preview["matches"]
+    }
+    assert "publicns/spam" in preview_repositories
+    assert "publicns/app-spam" not in preview_repositories
+
+    run = scanner.run_scan(config, dry_run=False)
+    matched_repositories = {
+        f"{match['namespace_name']}/{match['repository_name']}"
+        for match in store.list_matches(config, run["uuid"])
+    }
+    review_repositories = {
+        f"{record['namespace_name']}/{record['repository_name']}" for record in store.list_review(config)
+    }
+    assert "publicns/app-spam" not in matched_repositories
+    assert "publicns/app-spam" not in review_repositories
 
 
 def test_scan_threshold_preserves_zero_and_falls_back_only_for_none():

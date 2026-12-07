@@ -7,6 +7,12 @@ class QuayDBError(Exception):
     pass
 
 
+# Quay's repositorykind table: 1 = image, 2 = application. Application
+# repositories are OAuth app placeholders with no tags and no UI page, so they
+# are not valid spam-detection candidates.
+IMAGE_REPOSITORY_KIND_ID = 1
+
+
 def _connect(uri):
     if not uri:
         raise QuayDBError("Quay DB URI is not configured")
@@ -72,10 +78,11 @@ def fetch_repository_batch(db, last_seen_id=0, batch_size=200, include_private=F
     where = [
         f"r.id > {param}",
         f"r.state = {param}",
+        f"r.kind_id = {param}",
         "r.description IS NOT NULL",
         "r.description != ''",
     ]
-    where_params = [last_seen_id, 0]
+    where_params = [last_seen_id, 0, IMAGE_REPOSITORY_KIND_ID]
     if not include_private:
         where.append(f"v.name = {param}")
         where_params.append("public")
