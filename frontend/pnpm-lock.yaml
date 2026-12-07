@@ -5395,8 +5395,8 @@ packages:
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  minimizer-webpack-plugin@5.14.1:
-    resolution: {integrity: sha512-qsfTb5Ao4nre9krFweqj8k5bVU7KxgsP4WkLO/ITTuiJkbitCzYBY+Aum5KTKRhY0wDr8VJ1RILsTCSUtPd1kQ==}
+  minimizer-webpack-plugin@5.15.0:
+    resolution: {integrity: sha512-Hq9fxhXGzaLlC9fbTlDhvUHrxEWIvIUjRI0CC1FZXQOgj1vgWjfcKLX1MJ6D1lCytfLKIAB+Hxd5Y0VInOn8Hw==}
     engines: {node: '>= 10.13.0'}
     peerDependencies:
       '@minify-html/node': '*'
@@ -7350,12 +7350,12 @@ packages:
     resolution: {integrity: sha512-4WK/bYZmj8xLr+HUCODHGF1ZFzsYffasLUgEiMBY4fgtltdO6B4WJtlSbPaDTLpYTcGVwM2qLnFTICEcNxs3kA==}
     engines: {node: '>=6'}
 
-  tapable@2.3.5:
-    resolution: {integrity: sha512-d3v8XoKcB6f2Ez2phHYI8ywkzkSoApnmrgnEkd9JWSZAaWpUI9xWYJFpe1Qorw+iUCnPGAXSZzCQXxmsMib8IA==}
+  tapable@2.3.6:
+    resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  tar@8.1.2:
-    resolution: {integrity: sha512-yzdgDKPqRFlEYBtTJVP91hT2zyTwadRzAALlGccmGhNYucV2iJyShQLTdSAh/YY9efLmjNjkktsvAwhVg6Sifw==}
+  tar@8.1.3:
+    resolution: {integrity: sha512-fHIMw03Uyq1N9ZKZhNjz3lEgr/vvZ8FtkVMxkXVSNFnNGZiSeEelLsP3RkVEq8kZbyT7u8schJSKAuMZpyOIEg==}
     engines: {node: '>=22'}
 
   telejson@3.3.0:
@@ -12138,7 +12138,7 @@ snapshots:
       promise-inflight: 1.0.1(bluebird@3.7.2)
       rimraf: 3.0.2
       ssri: 8.0.1
-      tar: 8.1.2
+      tar: 8.1.3
       unique-filename: 1.1.1
     transitivePeerDependencies:
       - bluebird
@@ -13065,7 +13065,7 @@ snapshots:
   enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.12
-      tapable: 2.3.5
+      tapable: 2.3.6
 
   enquirer@2.4.1:
     dependencies:
@@ -14309,7 +14309,7 @@ snapshots:
       html-minifier-terser: 6.1.0
       lodash: 4.18.1
       pretty-error: 4.0.0
-      tapable: 2.3.5
+      tapable: 2.3.6
     optionalDependencies:
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
 
@@ -15627,7 +15627,7 @@ snapshots:
   mini-css-extract-plugin@2.10.2(webpack@5.113.0):
     dependencies:
       schema-utils: 4.8.6(webpack@5.113.0)
-      tapable: 2.3.5
+      tapable: 2.3.6
       webpack: 5.113.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack-cli@5.1.4)
 
   minimalistic-assert@1.0.1: {}
@@ -15645,7 +15645,7 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  minimizer-webpack-plugin@5.14.1(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack@5.113.0):
+  minimizer-webpack-plugin@5.15.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack@5.113.0):
     dependencies:
       jest-worker: 27.5.1
       schema-utils: 4.8.6(webpack@5.113.0)
@@ -17896,9 +17896,9 @@ snapshots:
 
   tapable@1.1.3: {}
 
-  tapable@2.3.5: {}
+  tapable@2.3.6: {}
 
-  tar@8.1.2: {}
+  tar@8.1.3: {}
 
   telejson@3.3.0:
     dependencies:
@@ -18700,9 +18700,9 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.12
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.14.1(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack@5.113.0)
+      minimizer-webpack-plugin: 5.15.0(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.34))(csso@4.2.0)(html-minifier-terser@6.1.0)(imagemin@9.0.1)(postcss@8.5.34)(svgo@2.8.4)(uglify-js@3.19.3)(webpack@5.113.0)
       schema-utils: 4.8.6(webpack@5.113.0)
-      tapable: 2.3.5
+      tapable: 2.3.6
       watchpack: 2.6.4
       webpack-sources: 3.7.1
     optionalDependencies:
