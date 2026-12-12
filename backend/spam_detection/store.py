@@ -109,6 +109,17 @@ def _validate_training_text(config, text):
     return text
 
 
+def validate_training_feedback(config, text):
+    """Validate feedback text before callers mutate external state.
+
+    Quarantine rewrites the Quay repository description before the state DB
+    update stores training feedback. Exposing this check lets callers reject
+    invalid feedback first, so a failure cannot leave a repository
+    half-quarantined with its record still flagged.
+    """
+    return _validate_training_text(config, text)
+
+
 def description_fingerprint(description):
     return hashlib.sha256((description or "").encode("utf-8")).hexdigest()
 
@@ -1153,6 +1164,23 @@ def list_review(config, statuses=None, limit=100):
                 tuple(statuses) + (int(limit),),
             )
         ]
+
+
+def list_flagged_records(config, min_score=None):
+    """Return flagged quarantine records, highest classifier score first.
+
+    ``min_score`` lets scheduled remediation quarantine only matches above a
+    confidence threshold and leave the rest for manual review.
+    """
+    initialize(config)
+    query = "SELECT * FROM spam_quarantine_record WHERE status = 'flagged'"
+    params = []
+    if min_score is not None:
+        query += " AND classifier_score >= ?"
+        params.append(float(min_score))
+    query += " ORDER BY classifier_score DESC, id"
+    with connect_state_db(config) as conn:
+        return [row_to_dict(row) for row in conn.execute(query, tuple(params))]
 
 
 def list_audit_actions(config, limit=100):

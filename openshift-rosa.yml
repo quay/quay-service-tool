@@ -55,6 +55,34 @@ parameters:
   value: "128Mi"
 - name: QUAY_RESOURCES_LIMITS_MEMORY
   value: "256Mi"
+- name: SPAM_SCAN_SCHEDULE
+  value: "0 2 1 * *"
+  displayName: monthly spam scan schedule
+  description: Cron expression for the scheduled spam scan and quarantine run.
+- name: SPAM_SCAN_SUSPEND
+  value: "false"
+  displayName: suspend the scheduled spam scan
+- name: SPAM_SCAN_MIN_SCORE
+  value: "0.98"
+  displayName: minimum score for automatic quarantine
+- name: SPAM_SCAN_QUARANTINE_SLEEP
+  value: "0.2"
+  displayName: seconds between automatic quarantine writes
+- name: SPAM_SCAN_ACTIVE_DEADLINE_SECONDS
+  value: "21600"
+  displayName: spam scan job active deadline
+- name: SPAM_SCAN_BACKOFF_LIMIT
+  value: "1"
+  displayName: spam scan job backoff limit
+- name: SPAM_SCAN_STARTING_DEADLINE_SECONDS
+  value: "3600"
+  displayName: spam scan cron starting deadline
+- name: SPAM_SCAN_RESOURCES_REQUESTS_CPU
+  value: "100m"
+- name: SPAM_SCAN_RESOURCES_REQUESTS_MEMORY
+  value: "256Mi"
+- name: SPAM_SCAN_RESOURCES_LIMITS_MEMORY
+  value: "512Mi"
 objects:
 - apiVersion: apps/v1
   kind: Deployment
@@ -139,6 +167,68 @@ objects:
             timeoutSeconds: 30
             initialDelaySeconds: 30
             periodSeconds: 30
+- apiVersion: batch/v1
+  kind: CronJob
+  metadata:
+    name: quayio-service-tool-spam-scan
+    labels:
+      app: quayio-service-tool-spam-scan
+  spec:
+    schedule: ${{SPAM_SCAN_SCHEDULE}}
+    suspend: ${{SPAM_SCAN_SUSPEND}}
+    concurrencyPolicy: Forbid
+    startingDeadlineSeconds: ${{SPAM_SCAN_STARTING_DEADLINE_SECONDS}}
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 3
+    jobTemplate:
+      spec:
+        backoffLimit: ${{SPAM_SCAN_BACKOFF_LIMIT}}
+        activeDeadlineSeconds: ${{SPAM_SCAN_ACTIVE_DEADLINE_SECONDS}}
+        template:
+          metadata:
+            labels:
+              app: quayio-service-tool-spam-scan
+          spec:
+            restartPolicy: Never
+            volumes:
+            - name: config
+              secret:
+                secretName: ${{QUAY_SERVICE_TOOL_CONFIG_SECRET}}
+            containers:
+            - name: spam-scan
+              image: ${IMAGE}:${IMAGE_TAG}
+              command:
+              - python
+              - /backend/spam_detection_cli.py
+              - scan
+              - --quarantine
+              - --min-score=${SPAM_SCAN_MIN_SCORE}
+              - --quarantine-sleep=${SPAM_SCAN_QUARANTINE_SLEEP}
+              volumeMounts:
+              - name: config
+                mountPath: ${{CONFIG_MOUNT_PATH}}
+                readOnly: true
+              env:
+              - name: CONFIG_PATH
+                value: ${{CONFIG_MOUNT_PATH}}
+              - name: AWS_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: ${{SPAM_DETECTION_S3_ACCESS_SECRET}}
+                    key: aws_access_key_id
+                    optional: true
+              - name: AWS_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: ${{SPAM_DETECTION_S3_ACCESS_SECRET}}
+                    key: aws_secret_access_key
+                    optional: true
+              resources:
+                limits:
+                  memory: ${{SPAM_SCAN_RESOURCES_LIMITS_MEMORY}}
+                requests:
+                  cpu: ${{SPAM_SCAN_RESOURCES_REQUESTS_CPU}}
+                  memory: ${{SPAM_SCAN_RESOURCES_REQUESTS_MEMORY}}
 - apiVersion: v1
   kind: Service
   metadata:

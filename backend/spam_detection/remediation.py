@@ -72,12 +72,19 @@ def quarantine(config, record_uuid, operator=None):
             repository = quay_db.fetch_repository_for_remediation(db, record["repository_id"])
             if not repository:
                 raise RemediationError("repository row was not found")
+            if repository.get("kind_id") != quay_db.IMAGE_REPOSITORY_KIND_ID:
+                raise RemediationError("application repositories cannot be quarantined")
             if not repository["is_empty"]:
                 raise RemediationError("only empty repositories can be quarantined")
             current_description = repository["description"]
-            original_description = record.get("original_description")
+            original_description = record.get("original_description") or ""
             if current_description != quarantine_description:
                 original_description = current_description
+            try:
+                store.validate_training_feedback(config, original_description)
+            except ValueError as exc:
+                raise RemediationError(str(exc)) from exc
+            if current_description != quarantine_description:
                 store.update_quarantine_fields(
                     config,
                     record["id"],
