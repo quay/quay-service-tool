@@ -99,20 +99,15 @@ def quarantine(config, record_uuid, operator=None):
             original_description = record.get("original_description") or ""
             needs_update = current_description != quarantine_description
             if needs_update:
-                original_description = current_description
+                # Description may have been cleared after the record was
+                # flagged; fall back to the text captured at flag time so the
+                # training feedback is still meaningful.
+                original_description = current_description or original_description
             try:
                 store.validate_training_feedback(config, original_description)
-            except ValueError as exc:
+            except (AttributeError, TypeError, ValueError) as exc:
                 raise QuarantineSkip("training_feedback_invalid", str(exc)) from exc
             if needs_update:
-                store.update_quarantine_fields(
-                    config,
-                    record["id"],
-                    {
-                        "original_description": original_description,
-                        "quarantine_description": quarantine_description,
-                    },
-                )
                 updated = quay_db.update_repository_description_if_current(
                     db,
                     record["repository_id"],

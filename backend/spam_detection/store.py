@@ -13,6 +13,10 @@ from .database import (
 )
 
 
+class ScanAlreadyRunning(ValueError):
+    """Another scan holds the single-running-scan constraint."""
+
+
 DEFAULT_TOKEN_PATTERN = r"[a-z0-9][a-z0-9_-]*"
 DEFAULT_CLASSIFICATION_WINDOW_TOKENS = 128
 DEFAULT_CLASSIFICATION_WINDOW_STRIDE = 64
@@ -598,7 +602,7 @@ def create_scan_run(config, source, dry_run, classifier_snapshot, policy_snapsho
                 ),
             )
         except IntegrityError as exc:
-            raise ValueError("a spam detection scan is already running") from exc
+            raise ScanAlreadyRunning("a spam detection scan is already running") from exc
         return row_to_dict(conn.execute("SELECT * FROM spam_scan_run WHERE id = ?", (cur.lastrowid,)).fetchone())
 
 

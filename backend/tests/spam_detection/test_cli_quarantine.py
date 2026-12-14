@@ -1,3 +1,5 @@
+import pytest
+
 import spam_detection_cli as cli
 
 
@@ -116,3 +118,31 @@ def test_quarantine_flagged_zero_limit_quarantines_nothing(monkeypatch):
     assert summary["considered"] == 0
     assert summary["quarantined"] == 0
     assert quarantined == []
+
+
+def test_quarantine_flagged_rejects_negative_sleep():
+    with pytest.raises(ValueError):
+        cli.quarantine_flagged({}, min_score=0.98, sleep_seconds=-1)
+
+
+def test_quarantine_flagged_sleeps_only_after_writes(monkeypatch):
+    records = [_record(str(index), "user") for index in range(4)]
+    sleeps = []
+
+    def fake_quarantine(config, record_uuid, operator=None):
+        if record_uuid == "1":
+            raise cli.remediation.QuarantineSkip("not_flagged", "no longer flagged")
+
+    monkeypatch.setattr(
+        cli.store,
+        "list_flagged_records",
+        lambda config, min_score=None, limit=None: records,
+    )
+    monkeypatch.setattr(cli.remediation, "quarantine", fake_quarantine)
+    monkeypatch.setattr(cli.time, "sleep", lambda seconds: sleeps.append(seconds))
+
+    summary = cli.quarantine_flagged({}, min_score=0.98, sleep_seconds=5)
+
+    assert summary["quarantined"] == 3
+    assert summary["skipped_ineligible"] == 1
+    assert sleeps == [5, 5]

@@ -62,6 +62,10 @@ parameters:
 - name: SPAM_SCAN_SUSPEND
   value: "false"
   displayName: suspend the scheduled spam scan
+- name: SPAM_SCAN_ENFORCE
+  value: "true"
+  displayName: enforce scheduled spam scan
+  description: Pass --enforce so scheduled runs are non-dry. Set to false for a dry-run soak.
 - name: SPAM_SCAN_MIN_SCORE
   value: "0.98"
   displayName: minimum score for automatic quarantine
@@ -198,13 +202,17 @@ objects:
             - name: spam-scan
               image: ${IMAGE}:${IMAGE_TAG}
               command:
-              - python
-              - /backend/spam_detection_cli.py
-              - scan
-              - --source=scheduled
-              - --quarantine
-              - --min-score=${SPAM_SCAN_MIN_SCORE}
-              - --quarantine-sleep=${SPAM_SCAN_QUARANTINE_SLEEP}
+              - dumb-init
+              - --
+              - /bin/bash
+              - -c
+              - |
+                set -euo pipefail
+                args=(scan --source=scheduled --quarantine "--min-score=${SPAM_SCAN_MIN_SCORE#x}" "--quarantine-sleep=${SPAM_SCAN_QUARANTINE_SLEEP#x}")
+                if [ "$SPAM_SCAN_ENFORCE" = "xtrue" ]; then
+                  args+=(--enforce)
+                fi
+                exec python /backend/spam_detection_cli.py "${args[@]}"
               volumeMounts:
               - name: config
                 mountPath: ${{CONFIG_MOUNT_PATH}}
@@ -212,6 +220,12 @@ objects:
               env:
               - name: CONFIG_PATH
                 value: ${{CONFIG_MOUNT_PATH}}
+              - name: SPAM_SCAN_ENFORCE
+                value: "x${SPAM_SCAN_ENFORCE}"
+              - name: SPAM_SCAN_MIN_SCORE
+                value: "x${SPAM_SCAN_MIN_SCORE}"
+              - name: SPAM_SCAN_QUARANTINE_SLEEP
+                value: "x${SPAM_SCAN_QUARANTINE_SLEEP}"
               - name: AWS_ACCESS_KEY_ID
                 valueFrom:
                   secretKeyRef:
