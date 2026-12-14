@@ -201,6 +201,7 @@ objects:
               - python
               - /backend/spam_detection_cli.py
               - scan
+              - --source=scheduled
               - --quarantine
               - --min-score=${SPAM_SCAN_MIN_SCORE}
               - --quarantine-sleep=${SPAM_SCAN_QUARANTINE_SLEEP}

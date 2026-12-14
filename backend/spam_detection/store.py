@@ -1166,19 +1166,30 @@ def list_review(config, statuses=None, limit=100):
         ]
 
 
-def list_flagged_records(config, min_score=None):
+def list_flagged_records(config, min_score=None, limit=None):
     """Return flagged quarantine records, highest classifier score first.
 
     ``min_score`` lets scheduled remediation quarantine only matches above a
-    confidence threshold and leave the rest for manual review.
+    confidence threshold. ``limit`` is applied in SQL so a scheduled run does
+    not load the whole backlog; only the columns needed to drive remediation
+    are selected.
     """
     initialize(config)
-    query = "SELECT * FROM spam_quarantine_record WHERE status = 'flagged'"
+    if limit is not None and int(limit) < 0:
+        raise ValueError("limit must be zero or greater")
+    query = """
+        SELECT uuid, namespace_name, repository_name, classifier_score
+        FROM spam_quarantine_record
+        WHERE status = 'flagged'
+    """
     params = []
     if min_score is not None:
         query += " AND classifier_score >= ?"
         params.append(float(min_score))
     query += " ORDER BY classifier_score DESC, id"
+    if limit is not None:
+        query += " LIMIT ?"
+        params.append(int(limit))
     with connect_state_db(config) as conn:
         return [row_to_dict(row) for row in conn.execute(query, tuple(params))]
 

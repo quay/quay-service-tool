@@ -63,29 +63,31 @@ def _protected_namespaces(config):
 def quarantine_flagged(config, min_score, sleep_seconds, limit=None, dry_run=False):
     """Quarantine flagged records at or above ``min_score``.
 
-    Protected namespaces and descriptions larger than the training feedback
-    limit are skipped and left in the review queue. Individual failures are
-    reported in the summary instead of aborting the batch.
+    Protected namespaces and records that ``remediation.quarantine`` reports as
+    ineligible (application repositories, non-empty repositories, concurrent
+    review changes, oversized training feedback) are skipped and left in the
+    review queue. Unexpected errors are reported in the summary and fail the
+    run; skips do not.
     """
-    max_text_length = int(
-        config.get("SPAM_DETECTION_MAX_TRAINING_TEXT_LENGTH", store.MAX_TRAINING_TEXT_LENGTH)
-    )
     protected = _protected_namespaces(config)
-    records = store.list_flagged_records(config, min_score=min_score)
-    if limit:
-        records = records[:limit]
+    records = store.list_flagged_records(config, min_score=min_score, limit=limit)
 
     summary = {
         "min_score": float(min_score),
         "considered": len(records),
         "quarantined": 0,
         "skipped_protected": 0,
-        "skipped_too_long": 0,
+        "skipped_ineligible": 0,
+        "skip_reasons": {},
         "failed": 0,
         "failures": [],
     }
     if dry_run:
         summary["dry_run"] = True
+        logger.warning(
+            "Scan policy has dry-run enabled; no repositories will be quarantined. "
+            "Set scan_dry_run=false in the spam policy to enable quarantine."
+        )
         return summary
 
     for index, record in enumerate(records, 1):
@@ -100,21 +102,22 @@ def quarantine_flagged(config, min_score, sleep_seconds, limit=None, dry_run=Fal
                 record["uuid"],
             )
             continue
-        text_length = len(record.get("original_description") or "")
-        if text_length > max_text_length:
-            summary["skipped_too_long"] += 1
-            logger.warning(
-                "Skipping record %s/%s (%s): description is %s characters, limit is %s",
-                namespace,
-                repository,
-                record["uuid"],
-                text_length,
-                max_text_length,
-            )
-            continue
         try:
             remediation.quarantine(config, record["uuid"], operator=AUTO_QUARANTINE_OPERATOR)
             summary["quarantined"] += 1
+        except remediation.QuarantineSkip as exc:
+            summary["skipped_ineligible"] += 1
+            summary["skip_reasons"][exc.reason] = (
+                summary["skip_reasons"].get(exc.reason, 0) + 1
+            )
+            logger.info(
+                "Skipping ineligible record %s/%s (%s): %s (%s)",
+                namespace,
+                repository,
+                record["uuid"],
+                exc.reason,
+                exc,
+            )
         except Exception as exc:
             summary["failed"] += 1
             summary["failures"].append(

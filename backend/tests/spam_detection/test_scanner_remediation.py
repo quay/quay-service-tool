@@ -906,8 +906,9 @@ def test_quarantine_rejects_application_repository(tmp_path, spam_config, quay_t
     record = store.list_review(config)[0]
     _execute(quay_db_uri, 'UPDATE "repository" SET kind_id = 2 WHERE id = 1')
 
-    with pytest.raises(remediation.RemediationError, match="application repositories"):
+    with pytest.raises(remediation.QuarantineSkip) as exc:
         remediation.quarantine(config, record["uuid"], operator="tester")
+    assert exc.value.reason == "application_repository"
 
     description = _execute(
         quay_db_uri, 'SELECT description FROM "repository" WHERE id = 1', fetchone=True
@@ -930,8 +931,9 @@ def test_quarantine_validates_feedback_before_rewriting_description(
     scanner.run_scan(config, dry_run=False)
     record = store.list_review(config)[0]
 
-    with pytest.raises(remediation.RemediationError, match="10 characters"):
+    with pytest.raises(remediation.QuarantineSkip, match="10 characters") as exc:
         remediation.quarantine(config, record["uuid"], operator="tester")
+    assert exc.value.reason == "training_feedback_invalid"
 
     description = _execute(
         quay_db_uri, 'SELECT description FROM "repository" WHERE id = 1', fetchone=True
@@ -956,11 +958,32 @@ def test_list_flagged_records_filters_by_score_and_status(tmp_path, spam_config,
             (0.95, record["uuid"]),
         )
 
-    assert [item["uuid"] for item in store.list_flagged_records(config, min_score=0.9)] == [
-        record["uuid"]
-    ]
+    records = store.list_flagged_records(config, min_score=0.9)
+    assert [item["uuid"] for item in records] == [record["uuid"]]
+    assert "original_description" not in records[0]
     assert store.list_flagged_records(config, min_score=0.98) == []
+    assert store.list_flagged_records(config, min_score=0.9, limit=0) == []
     assert len(store.list_flagged_records(config)) == 1
+    with pytest.raises(ValueError):
+        store.list_flagged_records(config, limit=-1)
 
     remediation.dismiss(config, record["uuid"], operator="tester")
     assert store.list_flagged_records(config) == []
+
+
+def test_quarantine_skips_record_that_is_no_longer_flagged(
+    tmp_path, spam_config, quay_test_db_uri
+):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+    store.update_policy(config, {"scan_dry_run": False})
+
+    scanner.run_scan(config, dry_run=False)
+    record = store.list_review(config)[0]
+    remediation.dismiss(config, record["uuid"], operator="reviewer")
+
+    with pytest.raises(remediation.QuarantineSkip) as exc:
+        remediation.quarantine(config, record["uuid"], operator="tester")
+    assert exc.value.reason == "not_flagged"
