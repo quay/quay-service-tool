@@ -1,6 +1,8 @@
 import argparse
 import json
+import logging
 import os
+import time
 
 import yaml
 
@@ -8,6 +10,7 @@ from spam_detection import (
     DEFAULT_QUARANTINE_DESCRIPTION,
     artifact_storage,
     classifier,
+    remediation,
     scanner,
     store,
     training_import,
@@ -39,11 +42,112 @@ def load_config():
     return config
 
 
+DEFAULT_AUTO_QUARANTINE_MIN_SCORE = 0.98
+DEFAULT_AUTO_QUARANTINE_SLEEP_SECONDS = 0.2
+AUTO_QUARANTINE_OPERATOR = "scheduled-scan"
+
+logger = logging.getLogger("spam_detection_cli")
+
+
 def print_json(payload):
     print(json.dumps(payload, indent=2, sort_keys=True))
 
 
+def _protected_namespaces(config):
+    return {
+        namespace.lower()
+        for namespace in config.get("authentication", {}).get("protected_namespaces", [])
+    }
+
+
+def quarantine_flagged(config, min_score, sleep_seconds, limit=None, dry_run=False):
+    """Quarantine flagged records at or above ``min_score``.
+
+    Protected namespaces and records that ``remediation.quarantine`` reports as
+    ineligible (application repositories, non-empty repositories, concurrent
+    review changes, oversized training feedback) are skipped and left in the
+    review queue. Unexpected errors are reported in the summary and fail the
+    run; skips do not.
+    """
+    if sleep_seconds < 0:
+        raise ValueError("sleep_seconds must be zero or greater")
+    protected = _protected_namespaces(config)
+    records = store.list_flagged_records(config, min_score=min_score, limit=limit)
+
+    summary = {
+        "min_score": float(min_score),
+        "considered": len(records),
+        "quarantined": 0,
+        "skipped_protected": 0,
+        "skipped_ineligible": 0,
+        "skip_reasons": {},
+        "failed": 0,
+        "failures": [],
+    }
+    if dry_run:
+        summary["dry_run"] = True
+        logger.warning(
+            "Scan policy has dry-run enabled; no repositories will be quarantined. "
+            "Set scan_dry_run=false in the spam policy to enable quarantine."
+        )
+        return summary
+
+    for index, record in enumerate(records, 1):
+        namespace = record.get("namespace_name") or ""
+        repository = record.get("repository_name")
+        if namespace.lower() in protected:
+            summary["skipped_protected"] += 1
+            logger.info(
+                "Skipping protected namespace record %s/%s (%s)",
+                namespace,
+                repository,
+                record["uuid"],
+            )
+            continue
+        quarantined_now = False
+        try:
+            remediation.quarantine(config, record["uuid"], operator=AUTO_QUARANTINE_OPERATOR)
+            summary["quarantined"] += 1
+            quarantined_now = True
+        except remediation.QuarantineSkip as exc:
+            summary["skipped_ineligible"] += 1
+            summary["skip_reasons"][exc.reason] = (
+                summary["skip_reasons"].get(exc.reason, 0) + 1
+            )
+            logger.info(
+                "Skipping ineligible record %s/%s (%s): %s (%s)",
+                namespace,
+                repository,
+                record["uuid"],
+                exc.reason,
+                exc,
+            )
+        except Exception as exc:
+            summary["failed"] += 1
+            summary["failures"].append(
+                {
+                    "uuid": record["uuid"],
+                    "namespace": namespace,
+                    "repository": repository,
+                    "error": str(exc),
+                }
+            )
+            logger.error(
+                "Quarantine failed for %s/%s (%s): %s",
+                namespace,
+                repository,
+                record["uuid"],
+                exc,
+            )
+        if index % 50 == 0:
+            logger.info("Auto-quarantine progress %s/%s: %s", index, len(records), summary)
+        if quarantined_now and index < len(records):
+            time.sleep(sleep_seconds)
+    return summary
+
+
 def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description="Quay spam detection service-tool CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -88,6 +192,34 @@ def main():
     scan.add_argument("--dry-run", action="store_true")
     scan.add_argument("--enforce", action="store_true")
     scan.add_argument("--max-repos", type=int)
+    scan.add_argument(
+        "--quarantine",
+        action="store_true",
+        help="Quarantine flagged records at or above --min-score after the scan.",
+    )
+    scan.add_argument(
+        "--min-score",
+        type=float,
+        default=DEFAULT_AUTO_QUARANTINE_MIN_SCORE,
+        help=(
+            "Minimum classifier score for automatic quarantine "
+            f"(default: {DEFAULT_AUTO_QUARANTINE_MIN_SCORE})."
+        ),
+    )
+    scan.add_argument(
+        "--quarantine-sleep",
+        type=float,
+        default=DEFAULT_AUTO_QUARANTINE_SLEEP_SECONDS,
+        help=(
+            "Seconds to sleep between quarantine writes "
+            f"(default: {DEFAULT_AUTO_QUARANTINE_SLEEP_SECONDS})."
+        ),
+    )
+    scan.add_argument(
+        "--quarantine-limit",
+        type=int,
+        help="Optional maximum number of flagged records to process.",
+    )
 
     args = parser.parse_args()
     config = load_config()
@@ -163,17 +295,46 @@ def main():
         return
 
     if args.command == "scan":
+        if not 0 <= args.min_score <= 1:
+            parser.error("--min-score must be between 0 and 1")
+        if args.quarantine_sleep < 0:
+            parser.error("--quarantine-sleep must be zero or greater")
+        if args.quarantine_limit is not None and args.quarantine_limit < 0:
+            parser.error("--quarantine-limit must be zero or greater")
         dry_run = True if args.dry_run else None
         if args.enforce:
             dry_run = False
-        run = scanner.run_scan(
-            config,
-            source=args.source,
-            dry_run=dry_run,
-            max_repos=args.max_repos,
-            operator="cli",
-        )
-        print_json({"run": run})
+        try:
+            run = scanner.run_scan(
+                config,
+                source=args.source,
+                dry_run=dry_run,
+                max_repos=args.max_repos,
+                operator="cli",
+            )
+        except store.ScanAlreadyRunning as exc:
+            logger.warning("Skipping scan started at %s: %s", args.source, exc)
+            print_json(
+                {
+                    "status": "skipped",
+                    "reason": "scan_already_running",
+                    "source": args.source,
+                    "message": str(exc),
+                }
+            )
+            return
+        result = {"run": run}
+        if args.quarantine:
+            result["quarantine"] = quarantine_flagged(
+                config,
+                min_score=args.min_score,
+                sleep_seconds=args.quarantine_sleep,
+                limit=args.quarantine_limit,
+                dry_run=bool(run.get("dry_run")),
+            )
+        print_json(result)
+        if result.get("quarantine", {}).get("failed"):
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":
