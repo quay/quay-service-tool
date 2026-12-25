@@ -5,6 +5,19 @@ class RemediationError(Exception):
     pass
 
 
+class QuarantineSkip(RemediationError):
+    """An expected condition that makes a record ineligible for quarantine.
+
+    Callers that process records in batches (the scheduled CLI) treat these as
+    skips rather than failures, since retrying cannot succeed without a human
+    or an external state change.
+    """
+
+    def __init__(self, reason, message):
+        super().__init__(message)
+        self.reason = reason
+
+
 def inspect_false_negative(config, namespace_name, repository_name):
     try:
         return scanner.inspect_repository(config, namespace_name, repository_name)
@@ -56,9 +69,9 @@ def _terminal_fields(config, record, description):
 def quarantine(config, record_uuid, operator=None):
     record = store.get_quarantine_record(config, record_uuid)
     if not record:
-        raise RemediationError("quarantine record not found")
+        raise QuarantineSkip("record_not_found", "quarantine record not found")
     if record["status"] != "flagged":
-        raise RemediationError("only flagged records can be quarantined")
+        raise QuarantineSkip("not_flagged", "only flagged records can be quarantined")
 
     policy = store.get_policy(config)
     quarantine_description = (
@@ -71,21 +84,30 @@ def quarantine(config, record_uuid, operator=None):
         with db.atomic():
             repository = quay_db.fetch_repository_for_remediation(db, record["repository_id"])
             if not repository:
-                raise RemediationError("repository row was not found")
-            if not repository["is_empty"]:
-                raise RemediationError("only empty repositories can be quarantined")
-            current_description = repository["description"]
-            original_description = record.get("original_description")
-            if current_description != quarantine_description:
-                original_description = current_description
-                store.update_quarantine_fields(
-                    config,
-                    record["id"],
-                    {
-                        "original_description": original_description,
-                        "quarantine_description": quarantine_description,
-                    },
+                raise QuarantineSkip("repository_not_found", "repository row was not found")
+            if repository.get("kind_id") != quay_db.IMAGE_REPOSITORY_KIND_ID:
+                raise QuarantineSkip(
+                    "application_repository",
+                    "application repositories cannot be quarantined",
                 )
+            if not repository["is_empty"]:
+                raise QuarantineSkip(
+                    "repository_not_empty",
+                    "only empty repositories can be quarantined",
+                )
+            current_description = repository["description"]
+            original_description = record.get("original_description") or ""
+            needs_update = current_description != quarantine_description
+            if needs_update:
+                # Description may have been cleared after the record was
+                # flagged; fall back to the text captured at flag time so the
+                # training feedback is still meaningful.
+                original_description = current_description or original_description
+            try:
+                store.validate_training_feedback(config, original_description)
+            except (AttributeError, TypeError, ValueError) as exc:
+                raise QuarantineSkip("training_feedback_invalid", str(exc)) from exc
+            if needs_update:
                 updated = quay_db.update_repository_description_if_current(
                     db,
                     record["repository_id"],
@@ -93,7 +115,10 @@ def quarantine(config, record_uuid, operator=None):
                     current_description,
                 )
                 if updated != 1:
-                    raise RemediationError("repository description changed during quarantine; refresh and retry")
+                    raise QuarantineSkip(
+                        "description_changed",
+                        "repository description changed during quarantine; refresh and retry",
+                    )
 
     return store.update_quarantine_record(
         config,

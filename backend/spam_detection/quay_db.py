@@ -150,7 +150,7 @@ def fetch_repository_for_remediation(db, repository_id):
         f"AND t.hidden = {param} LIMIT 1)"
     )
     sql = f"""
-        SELECT r.id, r.description, r.state,
+        SELECT r.id, r.description, r.state, r.kind_id,
                u.username AS namespace_name, r.name AS repository_name,
                v.name AS visibility,
                CASE WHEN {active_tag_exists} THEN 0 ELSE 1 END AS is_empty
