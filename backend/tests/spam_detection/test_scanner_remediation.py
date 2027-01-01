@@ -361,7 +361,7 @@ def test_scan_rejects_when_another_scan_is_running(tmp_path, spam_config, quay_t
     _trained_classifier(config)
     store.create_scan_run(config, "test", True, {}, {}, operator="tester")
 
-    with pytest.raises(ValueError):
+    with pytest.raises(store.ScanAlreadyRunning):
         scanner.run_scan(config, dry_run=True)
 
 
@@ -893,3 +893,150 @@ def test_terminal_rescan_policy_reopens_unchanged_record(tmp_path, spam_config, 
     assert policy["rescan_terminal_records"] == 1
     assert run["repos_flagged"] == 1
     assert run["repos_skipped_terminal"] == 0
+
+
+def test_quarantine_rejects_application_repository(tmp_path, spam_config, quay_test_db_uri):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+    store.update_policy(config, {"scan_dry_run": False})
+
+    scanner.run_scan(config, dry_run=False)
+    record = store.list_review(config)[0]
+    _execute(quay_db_uri, 'UPDATE "repository" SET kind_id = 2 WHERE id = 1')
+
+    with pytest.raises(remediation.QuarantineSkip) as exc:
+        remediation.quarantine(config, record["uuid"], operator="tester")
+    assert exc.value.reason == "application_repository"
+
+    description = _execute(
+        quay_db_uri, 'SELECT description FROM "repository" WHERE id = 1', fetchone=True
+    )[0]
+    refreshed = store.get_quarantine_record(config, record["uuid"])
+    assert description == "casino bonus jackpot https://spam.example"
+    assert refreshed["status"] == "flagged"
+
+
+def test_quarantine_validates_feedback_before_rewriting_description(
+    tmp_path, spam_config, quay_test_db_uri
+):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+    config["SPAM_DETECTION_MAX_TRAINING_TEXT_LENGTH"] = 10
+    store.update_policy(config, {"scan_dry_run": False, "quarantine_description": "quarantined"})
+
+    scanner.run_scan(config, dry_run=False)
+    record = store.list_review(config)[0]
+
+    with pytest.raises(remediation.QuarantineSkip, match="10 characters") as exc:
+        remediation.quarantine(config, record["uuid"], operator="tester")
+    assert exc.value.reason == "training_feedback_invalid"
+
+    description = _execute(
+        quay_db_uri, 'SELECT description FROM "repository" WHERE id = 1', fetchone=True
+    )[0]
+    refreshed = store.get_quarantine_record(config, record["uuid"])
+    assert description == "casino bonus jackpot https://spam.example"
+    assert refreshed["status"] == "flagged"
+
+
+def test_list_flagged_records_filters_by_score_and_status(tmp_path, spam_config, quay_test_db_uri):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+    store.update_policy(config, {"scan_dry_run": False})
+
+    scanner.run_scan(config, dry_run=False)
+    record = store.list_review(config)[0]
+    with connect_state_db(config) as conn:
+        conn.execute(
+            "UPDATE spam_quarantine_record SET classifier_score = ? WHERE uuid = ?",
+            (0.95, record["uuid"]),
+        )
+
+    records = store.list_flagged_records(config, min_score=0.9)
+    assert [item["uuid"] for item in records] == [record["uuid"]]
+    assert "original_description" not in records[0]
+    assert store.list_flagged_records(config, min_score=0.98) == []
+    assert store.list_flagged_records(config, min_score=0.9, limit=0) == []
+    assert len(store.list_flagged_records(config)) == 1
+    with pytest.raises(ValueError):
+        store.list_flagged_records(config, limit=-1)
+
+    remediation.dismiss(config, record["uuid"], operator="tester")
+    assert store.list_flagged_records(config) == []
+
+
+def test_quarantine_skips_record_that_is_no_longer_flagged(
+    tmp_path, spam_config, quay_test_db_uri
+):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+    store.update_policy(config, {"scan_dry_run": False})
+
+    scanner.run_scan(config, dry_run=False)
+    record = store.list_review(config)[0]
+    remediation.dismiss(config, record["uuid"], operator="reviewer")
+
+    with pytest.raises(remediation.QuarantineSkip) as exc:
+        remediation.quarantine(config, record["uuid"], operator="tester")
+    assert exc.value.reason == "not_flagged"
+
+
+def test_quarantine_handles_cleared_description(tmp_path, spam_config, quay_test_db_uri):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+    store.update_policy(
+        config, {"scan_dry_run": False, "quarantine_description": "quarantined"}
+    )
+
+    scanner.run_scan(config, dry_run=False)
+    record = store.list_review(config)[0]
+    _execute(quay_db_uri, 'UPDATE "repository" SET description = NULL WHERE id = 1')
+
+    updated = remediation.quarantine(config, record["uuid"], operator="tester")
+
+    description = _execute(
+        quay_db_uri, 'SELECT description FROM "repository" WHERE id = 1', fetchone=True
+    )[0]
+    assert updated["status"] == "quarantined"
+    assert updated["original_description"] == "casino bonus jackpot https://spam.example"
+    assert description == "quarantined"
+
+
+def test_quarantine_race_does_not_pin_quarantine_description(
+    tmp_path, spam_config, quay_test_db_uri, monkeypatch
+):
+    quay_db_uri = quay_test_db_uri
+    _create_quay_db(quay_db_uri)
+    config = _config(spam_config, quay_db_uri)
+    _trained_classifier(config)
+    store.update_policy(
+        config, {"scan_dry_run": False, "quarantine_description": "quarantined"}
+    )
+
+    scanner.run_scan(config, dry_run=False)
+    record = store.list_review(config)[0]
+    monkeypatch.setattr(
+        quay_db, "update_repository_description_if_current", lambda *args: 0
+    )
+
+    with pytest.raises(remediation.QuarantineSkip) as exc:
+        remediation.quarantine(config, record["uuid"], operator="tester")
+    assert exc.value.reason == "description_changed"
+
+    refreshed = store.get_quarantine_record(config, record["uuid"])
+    description = _execute(
+        quay_db_uri, 'SELECT description FROM "repository" WHERE id = 1', fetchone=True
+    )[0]
+    assert refreshed["status"] == "flagged"
+    assert refreshed["quarantine_description"] is None
+    assert description == "casino bonus jackpot https://spam.example"

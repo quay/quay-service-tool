@@ -13,6 +13,10 @@ from .database import (
 )
 
 
+class ScanAlreadyRunning(ValueError):
+    """Another scan holds the single-running-scan constraint."""
+
+
 DEFAULT_TOKEN_PATTERN = r"[a-z0-9][a-z0-9_-]*"
 DEFAULT_CLASSIFICATION_WINDOW_TOKENS = 128
 DEFAULT_CLASSIFICATION_WINDOW_STRIDE = 64
@@ -107,6 +111,17 @@ def _validate_training_text(config, text):
     if len(text) > max_length:
         raise ValueError(f"text must be {max_length} characters or fewer")
     return text
+
+
+def validate_training_feedback(config, text):
+    """Validate feedback text before callers mutate external state.
+
+    Quarantine rewrites the Quay repository description before the state DB
+    update stores training feedback. Exposing this check lets callers reject
+    invalid feedback first, so a failure cannot leave a repository
+    half-quarantined with its record still flagged.
+    """
+    return _validate_training_text(config, text)
 
 
 def description_fingerprint(description):
@@ -587,7 +602,7 @@ def create_scan_run(config, source, dry_run, classifier_snapshot, policy_snapsho
                 ),
             )
         except IntegrityError as exc:
-            raise ValueError("a spam detection scan is already running") from exc
+            raise ScanAlreadyRunning("a spam detection scan is already running") from exc
         return row_to_dict(conn.execute("SELECT * FROM spam_scan_run WHERE id = ?", (cur.lastrowid,)).fetchone())
 
 
@@ -1153,6 +1168,34 @@ def list_review(config, statuses=None, limit=100):
                 tuple(statuses) + (int(limit),),
             )
         ]
+
+
+def list_flagged_records(config, min_score=None, limit=None):
+    """Return flagged quarantine records, highest classifier score first.
+
+    ``min_score`` lets scheduled remediation quarantine only matches above a
+    confidence threshold. ``limit`` is applied in SQL so a scheduled run does
+    not load the whole backlog; only the columns needed to drive remediation
+    are selected.
+    """
+    initialize(config)
+    if limit is not None and int(limit) < 0:
+        raise ValueError("limit must be zero or greater")
+    query = """
+        SELECT uuid, namespace_name, repository_name, classifier_score
+        FROM spam_quarantine_record
+        WHERE status = 'flagged'
+    """
+    params = []
+    if min_score is not None:
+        query += " AND classifier_score >= ?"
+        params.append(float(min_score))
+    query += " ORDER BY classifier_score DESC, id"
+    if limit is not None:
+        query += " LIMIT ?"
+        params.append(int(limit))
+    with connect_state_db(config) as conn:
+        return [row_to_dict(row) for row in conn.execute(query, tuple(params))]
 
 
 def list_audit_actions(config, limit=100):
