@@ -17,7 +17,7 @@ dependencies = [
 [tool.uv]
 package = false
 override-dependencies = [
-    "svglib==2.3.1", # CVE-2026-132275; 2.x makes rlpycairo optional (bitmaps extra), so pycairo is not pulled in on UBI
+    "svglib>=2.6.0", # CVE-2026-132275; 2.x makes rlpycairo optional (bitmaps extra), so pycairo is not pulled in on UBI
     "pypdf>=7.1.1",
     "pyjwt>=2.15.0",
     "jwcrypto>=1.5.7",
